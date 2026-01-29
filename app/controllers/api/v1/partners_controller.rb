@@ -51,7 +51,10 @@ module Api
       def update
         authorize @partner
 
-        if @partner.update(partner_params)
+        # partner_code는 수정 불가
+        update_params = partner_params.except(:partner_code)
+
+        if @partner.update(update_params)
           render_success(
             ActiveModelSerializers::SerializableResource.new(
               @partner,

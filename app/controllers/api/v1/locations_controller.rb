@@ -63,7 +63,10 @@ module Api
       def update
         authorize @location
 
-        if @location.update(location_params)
+        # location_code는 수정 불가
+        update_params = location_params.except(:location_code)
+
+        if @location.update(update_params)
           render_success(
             ActiveModelSerializers::SerializableResource.new(
               @location,

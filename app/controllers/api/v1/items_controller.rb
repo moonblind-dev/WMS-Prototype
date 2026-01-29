@@ -63,7 +63,10 @@ module Api
       def update
         authorize @item
 
-        if @item.update(item_params)
+        # item_code는 수정 불가
+        update_params = item_params.except(:item_code)
+
+        if @item.update(update_params)
           render_success(
             ActiveModelSerializers::SerializableResource.new(
               @item,
