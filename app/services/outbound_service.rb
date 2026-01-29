@@ -31,7 +31,7 @@ class OutboundService
           end
 
           if remaining_qty > 0
-            raise ActiveRecord::Rollback, "품목 #{line.item.item_code}의 재고가 부족합니다."
+            raise StandardError, "품목 #{line.item.item_code}의 재고가 부족합니다."
           end
 
           # 라인 상태를 allocated로 변경
@@ -44,7 +44,7 @@ class OutboundService
       end
 
       { success: true, outbound: outbound }
-    rescue => e
+    rescue StandardError => e
       { success: false, error: e.message }
     end
 
