@@ -1,0 +1,2204 @@
+openapi: 3.0.3
+info:
+  title: WMS Core API
+  description: |
+    창고 관리 시스템(WMS) 핵심 기능 API
+
+    ## 인증
+    - Devise 기반 세션 인증
+    - 모든 API 요청에 세션 쿠키 필요
+
+    ## 페이지네이션
+    - PrimeVue DataTable lazy loading 지원
+    - 0-based 페이지 인덱스 (page=0이 첫 페이지)
+
+    ## 응답 포맷
+    - 목록 조회: `{ data: [], totalRecords: N }`
+    - 단일 조회: `{ data: {} }`
+    - 에러: `{ error: { code, message, details } }`
+  version: 1.0.0
+  contact:
+    name: WMS Development Team
+
+servers:
+  - url: /api/v1
+    description: API v1
+
+tags:
+  - name: Auth
+    description: 인증 관리
+  - name: Items
+    description: 품목 관리
+  - name: Locations
+    description: 로케이션 관리
+  - name: Partners
+    description: 거래처 관리
+  - name: Inventories
+    description: 재고 관리
+  - name: Inbounds
+    description: 입고 관리
+  - name: Outbounds
+    description: 출고 관리
+  - name: Transfers
+    description: 재고 이동
+  - name: Adjustments
+    description: 재고 조정
+  - name: Dashboard
+    description: 대시보드
+
+paths:
+  # ============================================
+  # 인증
+  # ============================================
+  /sessions:
+    post:
+      tags: [Auth]
+      summary: 로그인
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: 로그인 성공
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+    delete:
+      tags: [Auth]
+      summary: 로그아웃
+      operationId: logout
+      security:
+        - sessionAuth: []
+      responses:
+        '200':
+          description: 로그아웃 성공
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /sessions/me:
+    get:
+      tags: [Auth]
+      summary: 현재 사용자 정보
+      operationId: getCurrentUser
+      security:
+        - sessionAuth: []
+      responses:
+        '200':
+          description: 사용자 정보
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  # ============================================
+  # 품목 (Items)
+  # ============================================
+  /items:
+    get:
+      tags: [Items]
+      summary: 품목 목록 조회
+      operationId: getItems
+      security:
+        - sessionAuth: []
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/rows'
+        - $ref: '#/components/parameters/sortField'
+        - $ref: '#/components/parameters/sortOrder'
+        - $ref: '#/components/parameters/global'
+        - name: q[item_code_cont]
+          in: query
+          schema:
+            type: string
+          description: 품목 코드 포함
+        - name: q[name_cont]
+          in: query
+          schema:
+            type: string
+          description: 품목명 포함
+        - name: q[barcode_eq]
+          in: query
+          schema:
+            type: string
+          description: 바코드 일치
+        - name: q[active_eq]
+          in: query
+          schema:
+            type: boolean
+          description: 활성 상태
+      responses:
+        '200':
+          description: 품목 목록
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+    post:
+      tags: [Items]
+      summary: 품목 등록
+      operationId: createItem
+      security:
+        - sessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ItemRequest'
+      responses:
+        '201':
+          description: 품목 생성됨
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /items/{id}:
+    get:
+      tags: [Items]
+      summary: 품목 상세 조회
+      operationId: getItem
+      security:
+        - sessionAuth: []
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: 품목 상세
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    put:
+      tags: [Items]
+      summary: 품목 수정
+      operationId: updateItem
+      security:
+        - sessionAuth: []
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ItemRequest'
+      responses:
+        '200':
+          description: 품목 수정됨
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    delete:
+      tags: [Items]
+      summary: 품목 비활성화
+      operationId: deleteItem
+      security:
+        - sessionAuth: []
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: 품목 비활성화됨
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /items/barcode/{barcode}:
+    get:
+      tags: [Items]
+      summary: 바코드로 품목 조회
+      operationId: getItemByBarcode
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: barcode
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 품목 상세
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ============================================
+  # 로케이션 (Locations)
+  # ============================================
+  /locations:
+    get:
+      tags: [Locations]
+      summary: 로케이션 목록 조회
+      operationId: getLocations
+      security:
+        - sessionAuth: []
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/rows'
+        - $ref: '#/components/parameters/sortField'
+        - $ref: '#/components/parameters/sortOrder'
+        - name: q[zone_eq]
+          in: query
+          schema:
+            type: string
+          description: 존 일치
+        - name: q[location_type_eq]
+          in: query
+          schema:
+            type: string
+          description: 로케이션 타입
+        - name: q[active_eq]
+          in: query
+          schema:
+            type: boolean
+          description: 활성 상태
+      responses:
+        '200':
+          description: 로케이션 목록
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LocationListResponse'
+
+    post:
+      tags: [Locations]
+      summary: 로케이션 등록
+      operationId: createLocation
+      security:
+        - sessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LocationRequest'
+      responses:
+        '201':
+          description: 로케이션 생성됨
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LocationResponse'
+
+  /locations/{id}:
+    get:
+      tags: [Locations]
+      summary: 로케이션 상세 조회
+      operationId: getLocation
+      security:
+        - sessionAuth: []
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: 로케이션 상세
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LocationResponse'
+
+    put:
+      tags: [Locations]
+      summary: 로케이션 수정
+      operationId: updateLocation
+      security:
+        - sessionAuth: []
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LocationRequest'
+      responses:
+        '200':
+          description: 로케이션 수정됨
+
+  /locations/barcode/{barcode}:
+    get:
+      tags: [Locations]
+      summary: 바코드로 로케이션 조회
+      operationId: getLocationByBarcode
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: barcode
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 로케이션 상세
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LocationResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /locations/recommend:
+    get:
+      tags: [Locations]
+      summary: 적재 로케이션 추천
+      operationId: recommendLocations
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: item_id
+          in: query
+          required: true
+          schema:
+            type: integer
+          description: 품목 ID
+        - name: quantity
+          in: query
+          schema:
+            type: integer
+          description: 적재 수량
+      responses:
+        '200':
+          description: 추천 로케이션 목록
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Location'
+
+  # ============================================
+  # 거래처 (Partners)
+  # ============================================
+  /partners:
+    get:
+      tags: [Partners]
+      summary: 거래처 목록 조회
+      operationId: getPartners
+      security:
+        - sessionAuth: []
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/rows'
+        - $ref: '#/components/parameters/sortField'
+        - $ref: '#/components/parameters/sortOrder'
+        - name: q[partner_type_eq]
+          in: query
+          schema:
+            type: string
+            enum: [supplier, customer, both]
+          description: 거래처 구분
+        - name: q[name_cont]
+          in: query
+          schema:
+            type: string
+          description: 상호명 포함
+      responses:
+        '200':
+          description: 거래처 목록
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PartnerListResponse'
+
+    post:
+      tags: [Partners]
+      summary: 거래처 등록
+      operationId: createPartner
+      security:
+        - sessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PartnerRequest'
+      responses:
+        '201':
+          description: 거래처 생성됨
+
+  /partners/{id}:
+    get:
+      tags: [Partners]
+      summary: 거래처 상세 조회
+      operationId: getPartner
+      security:
+        - sessionAuth: []
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: 거래처 상세
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PartnerResponse'
+
+    put:
+      tags: [Partners]
+      summary: 거래처 수정
+      operationId: updatePartner
+      security:
+        - sessionAuth: []
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PartnerRequest'
+      responses:
+        '200':
+          description: 거래처 수정됨
+
+  # ============================================
+  # 재고 (Inventories)
+  # ============================================
+  /inventories:
+    get:
+      tags: [Inventories]
+      summary: 재고 목록 조회
+      operationId: getInventories
+      security:
+        - sessionAuth: []
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/rows'
+        - $ref: '#/components/parameters/sortField'
+        - $ref: '#/components/parameters/sortOrder'
+        - $ref: '#/components/parameters/global'
+        - name: q[item_item_code_cont]
+          in: query
+          schema:
+            type: string
+          description: 품목 코드 포함
+        - name: q[location_location_code_cont]
+          in: query
+          schema:
+            type: string
+          description: 로케이션 코드 포함
+        - name: q[status_eq]
+          in: query
+          schema:
+            type: string
+          description: 재고 상태
+        - name: q[quantity_gt]
+          in: query
+          schema:
+            type: integer
+          description: 수량 초과
+      responses:
+        '200':
+          description: 재고 목록
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InventoryListResponse'
+
+  /inventories/{id}:
+    get:
+      tags: [Inventories]
+      summary: 재고 상세 조회
+      operationId: getInventory
+      security:
+        - sessionAuth: []
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: 재고 상세
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InventoryResponse'
+
+  /inventories/by-item/{item_id}:
+    get:
+      tags: [Inventories]
+      summary: 품목별 재고 조회
+      operationId: getInventoriesByItem
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: item_id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 품목별 재고 목록
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InventoryListResponse'
+
+  /inventories/by-location/{location_id}:
+    get:
+      tags: [Inventories]
+      summary: 로케이션별 재고 조회
+      operationId: getInventoriesByLocation
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: location_id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 로케이션별 재고 목록
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InventoryListResponse'
+
+  /inventories/low-stock:
+    get:
+      tags: [Inventories]
+      summary: 안전재고 미달 품목 조회
+      operationId: getLowStockItems
+      security:
+        - sessionAuth: []
+      responses:
+        '200':
+          description: 안전재고 미달 목록
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LowStockResponse'
+
+  # ============================================
+  # 입고 (Inbounds)
+  # ============================================
+  /inbounds:
+    get:
+      tags: [Inbounds]
+      summary: 입고 목록 조회
+      operationId: getInbounds
+      security:
+        - sessionAuth: []
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/rows'
+        - $ref: '#/components/parameters/sortField'
+        - $ref: '#/components/parameters/sortOrder'
+        - name: q[status_eq]
+          in: query
+          schema:
+            type: string
+          description: 입고 상태
+        - name: q[expected_date_gteq]
+          in: query
+          schema:
+            type: string
+            format: date
+          description: 예정일 시작
+        - name: q[expected_date_lteq]
+          in: query
+          schema:
+            type: string
+            format: date
+          description: 예정일 종료
+        - name: q[partner_id_eq]
+          in: query
+          schema:
+            type: integer
+          description: 공급사 ID
+      responses:
+        '200':
+          description: 입고 목록
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InboundListResponse'
+
+    post:
+      tags: [Inbounds]
+      summary: 입고 예정 등록
+      operationId: createInbound
+      security:
+        - sessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InboundRequest'
+      responses:
+        '201':
+          description: 입고 예정 생성됨
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InboundResponse'
+
+  /inbounds/{id}:
+    get:
+      tags: [Inbounds]
+      summary: 입고 상세 조회
+      operationId: getInbound
+      security:
+        - sessionAuth: []
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: 입고 상세 (라인 포함)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InboundDetailResponse'
+
+    put:
+      tags: [Inbounds]
+      summary: 입고 수정
+      operationId: updateInbound
+      security:
+        - sessionAuth: []
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InboundRequest'
+      responses:
+        '200':
+          description: 입고 수정됨
+
+  /inbounds/{id}/receive:
+    post:
+      tags: [Inbounds]
+      summary: 입고 실행 (바코드 스캔)
+      operationId: receiveInbound
+      security:
+        - sessionAuth: []
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReceiveRequest'
+      responses:
+        '200':
+          description: 입고 처리됨
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReceiveResponse'
+
+  /inbounds/{id}/putaway:
+    post:
+      tags: [Inbounds]
+      summary: 적재 완료
+      operationId: putawayInbound
+      security:
+        - sessionAuth: []
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PutawayRequest'
+      responses:
+        '200':
+          description: 적재 완료됨
+
+  /inbounds/{id}/complete:
+    post:
+      tags: [Inbounds]
+      summary: 입고 완료 확정
+      operationId: completeInbound
+      security:
+        - sessionAuth: []
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: 입고 완료됨
+
+  # ============================================
+  # 출고 (Outbounds)
+  # ============================================
+  /outbounds:
+    get:
+      tags: [Outbounds]
+      summary: 출고 목록 조회
+      operationId: getOutbounds
+      security:
+        - sessionAuth: []
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/rows'
+        - $ref: '#/components/parameters/sortField'
+        - $ref: '#/components/parameters/sortOrder'
+        - name: q[status_eq]
+          in: query
+          schema:
+            type: string
+          description: 출고 상태
+        - name: q[expected_date_gteq]
+          in: query
+          schema:
+            type: string
+            format: date
+          description: 예정일 시작
+        - name: q[expected_date_lteq]
+          in: query
+          schema:
+            type: string
+            format: date
+          description: 예정일 종료
+      responses:
+        '200':
+          description: 출고 목록
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OutboundListResponse'
+
+    post:
+      tags: [Outbounds]
+      summary: 출고 주문 등록
+      operationId: createOutbound
+      security:
+        - sessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OutboundRequest'
+      responses:
+        '201':
+          description: 출고 생성됨
+
+  /outbounds/{id}:
+    get:
+      tags: [Outbounds]
+      summary: 출고 상세 조회
+      operationId: getOutbound
+      security:
+        - sessionAuth: []
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: 출고 상세 (라인 포함)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OutboundDetailResponse'
+
+  /outbounds/{id}/allocate:
+    post:
+      tags: [Outbounds]
+      summary: 재고 할당
+      operationId: allocateOutbound
+      security:
+        - sessionAuth: []
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: 할당 완료
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AllocationResponse'
+
+  /outbounds/{id}/picking-list:
+    get:
+      tags: [Outbounds]
+      summary: 피킹 리스트 조회
+      operationId: getPickingList
+      security:
+        - sessionAuth: []
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: 피킹 리스트
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PickingListResponse'
+
+  /outbounds/{id}/pick:
+    post:
+      tags: [Outbounds]
+      summary: 피킹 처리 (바코드 스캔)
+      operationId: pickOutbound
+      security:
+        - sessionAuth: []
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PickRequest'
+      responses:
+        '200':
+          description: 피킹 처리됨
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PickResponse'
+        '400':
+          description: 스캔 불일치
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScanMismatchError'
+
+  /outbounds/{id}/pack:
+    post:
+      tags: [Outbounds]
+      summary: 포장 완료
+      operationId: packOutbound
+      security:
+        - sessionAuth: []
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: 포장 완료됨
+
+  /outbounds/{id}/ship:
+    post:
+      tags: [Outbounds]
+      summary: 출하 확정 (운송장 발행)
+      operationId: shipOutbound
+      security:
+        - sessionAuth: []
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShipRequest'
+      responses:
+        '200':
+          description: 출하 완료됨
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShipResponse'
+
+  # ============================================
+  # 재고 이동 (Transfers)
+  # ============================================
+  /transfers:
+    get:
+      tags: [Transfers]
+      summary: 이동 지시 목록 조회
+      operationId: getTransfers
+      security:
+        - sessionAuth: []
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/rows'
+        - name: q[status_eq]
+          in: query
+          schema:
+            type: string
+          description: 이동 상태
+      responses:
+        '200':
+          description: 이동 목록
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransferListResponse'
+
+    post:
+      tags: [Transfers]
+      summary: 이동 지시 생성
+      operationId: createTransfer
+      security:
+        - sessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransferRequest'
+      responses:
+        '201':
+          description: 이동 지시 생성됨
+
+  /transfers/{id}/complete:
+    post:
+      tags: [Transfers]
+      summary: 이동 완료
+      operationId: completeTransfer
+      security:
+        - sessionAuth: []
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransferCompleteRequest'
+      responses:
+        '200':
+          description: 이동 완료됨
+
+  # ============================================
+  # 재고 조정 (Adjustments)
+  # ============================================
+  /adjustments:
+    get:
+      tags: [Adjustments]
+      summary: 조정 이력 조회
+      operationId: getAdjustments
+      security:
+        - sessionAuth: []
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/rows'
+        - name: q[status_eq]
+          in: query
+          schema:
+            type: string
+          description: 조정 상태
+        - name: q[requires_approval_eq]
+          in: query
+          schema:
+            type: boolean
+          description: 승인 필요 여부
+      responses:
+        '200':
+          description: 조정 목록
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdjustmentListResponse'
+
+    post:
+      tags: [Adjustments]
+      summary: 재고 조정 요청
+      operationId: createAdjustment
+      security:
+        - sessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdjustmentRequest'
+      responses:
+        '201':
+          description: 조정 요청됨
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdjustmentResponse'
+
+  /adjustments/{id}/approve:
+    post:
+      tags: [Adjustments]
+      summary: 조정 승인
+      operationId: approveAdjustment
+      security:
+        - sessionAuth: []
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: 승인됨
+
+  /adjustments/{id}/reject:
+    post:
+      tags: [Adjustments]
+      summary: 조정 반려
+      operationId: rejectAdjustment
+      security:
+        - sessionAuth: []
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+                  description: 반려 사유
+      responses:
+        '200':
+          description: 반려됨
+
+  # ============================================
+  # 대시보드 (Dashboard)
+  # ============================================
+  /dashboard:
+    get:
+      tags: [Dashboard]
+      summary: 대시보드 데이터 조회
+      operationId: getDashboard
+      security:
+        - sessionAuth: []
+      responses:
+        '200':
+          description: 대시보드 데이터
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardResponse'
+
+  /dashboard/inbound-summary:
+    get:
+      tags: [Dashboard]
+      summary: 입고 요약
+      operationId: getInboundSummary
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: date
+          in: query
+          schema:
+            type: string
+            format: date
+          description: 조회 일자 (기본값: 오늘)
+      responses:
+        '200':
+          description: 입고 요약
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InboundSummaryResponse'
+
+  /dashboard/outbound-summary:
+    get:
+      tags: [Dashboard]
+      summary: 출고 요약
+      operationId: getOutboundSummary
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: date
+          in: query
+          schema:
+            type: string
+            format: date
+          description: 조회 일자 (기본값: 오늘)
+      responses:
+        '200':
+          description: 출고 요약
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OutboundSummaryResponse'
+
+# ============================================
+# Components
+# ============================================
+components:
+  securitySchemes:
+    sessionAuth:
+      type: apiKey
+      in: cookie
+      name: _wms_session
+
+  parameters:
+    id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+
+    page:
+      name: page
+      in: query
+      schema:
+        type: integer
+        default: 0
+      description: 페이지 인덱스 (0-based)
+
+    rows:
+      name: rows
+      in: query
+      schema:
+        type: integer
+        default: 20
+      description: 페이지당 행 수
+
+    sortField:
+      name: sortField
+      in: query
+      schema:
+        type: string
+      description: 정렬 컬럼명
+
+    sortOrder:
+      name: sortOrder
+      in: query
+      schema:
+        type: integer
+        enum: [1, -1]
+      description: 정렬 방향 (1=ASC, -1=DESC)
+
+    global:
+      name: global
+      in: query
+      schema:
+        type: string
+      description: 전체 검색어
+
+  responses:
+    Unauthorized:
+      description: 인증 필요
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    ValidationError:
+      description: 유효성 검증 실패
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ValidationError'
+
+    NotFound:
+      description: 리소스 없음
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+  schemas:
+    # Common
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+
+    ValidationError:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              example: VALIDATION_ERROR
+            message:
+              type: string
+            details:
+              type: object
+              additionalProperties:
+                type: array
+                items:
+                  type: string
+
+    # Auth
+    LoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+
+    UserResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/User'
+
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+        name:
+          type: string
+        role:
+          type: string
+          enum: [admin, manager, receiver, picker, packer]
+
+    # Item
+    Item:
+      type: object
+      properties:
+        id:
+          type: integer
+        item_code:
+          type: string
+        barcode:
+          type: string
+        name:
+          type: string
+        specification:
+          type: string
+        unit:
+          type: string
+        brand:
+          type: string
+        category:
+          type: string
+        width:
+          type: number
+        height:
+          type: number
+        depth:
+          type: number
+        weight:
+          type: number
+        unit_price:
+          type: number
+        safety_stock:
+          type: integer
+        active:
+          type: boolean
+
+    ItemRequest:
+      type: object
+      required:
+        - item_code
+        - name
+        - unit
+      properties:
+        item_code:
+          type: string
+        barcode:
+          type: string
+        name:
+          type: string
+        specification:
+          type: string
+        unit:
+          type: string
+        brand:
+          type: string
+        category:
+          type: string
+        width:
+          type: number
+        height:
+          type: number
+        depth:
+          type: number
+        weight:
+          type: number
+        unit_price:
+          type: number
+        safety_stock:
+          type: integer
+
+    ItemResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/Item'
+
+    ItemListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Item'
+        totalRecords:
+          type: integer
+
+    # Location
+    Location:
+      type: object
+      properties:
+        id:
+          type: integer
+        location_code:
+          type: string
+        barcode:
+          type: string
+        zone:
+          type: string
+        aisle:
+          type: string
+        rack:
+          type: string
+        level:
+          type: string
+        bin:
+          type: string
+        location_type:
+          type: string
+          enum: [general, fast_mover, bulk, defect, inspection]
+        max_capacity:
+          type: integer
+        active:
+          type: boolean
+
+    LocationRequest:
+      type: object
+      required:
+        - location_code
+        - barcode
+        - zone
+        - location_type
+      properties:
+        location_code:
+          type: string
+        barcode:
+          type: string
+        zone:
+          type: string
+        aisle:
+          type: string
+        rack:
+          type: string
+        level:
+          type: string
+        bin:
+          type: string
+        location_type:
+          type: string
+        max_capacity:
+          type: integer
+
+    LocationResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/Location'
+
+    LocationListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Location'
+        totalRecords:
+          type: integer
+
+    # Partner
+    Partner:
+      type: object
+      properties:
+        id:
+          type: integer
+        partner_code:
+          type: string
+        partner_type:
+          type: string
+          enum: [supplier, customer, both]
+        name:
+          type: string
+        business_number:
+          type: string
+        contact_name:
+          type: string
+        contact_phone:
+          type: string
+        contact_email:
+          type: string
+        address:
+          type: string
+        postal_code:
+          type: string
+        active:
+          type: boolean
+
+    PartnerRequest:
+      type: object
+      required:
+        - partner_code
+        - partner_type
+        - name
+      properties:
+        partner_code:
+          type: string
+        partner_type:
+          type: string
+        name:
+          type: string
+        business_number:
+          type: string
+        contact_name:
+          type: string
+        contact_phone:
+          type: string
+        contact_email:
+          type: string
+        address:
+          type: string
+        postal_code:
+          type: string
+
+    PartnerResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/Partner'
+
+    PartnerListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Partner'
+        totalRecords:
+          type: integer
+
+    # Inventory
+    Inventory:
+      type: object
+      properties:
+        id:
+          type: integer
+        item:
+          $ref: '#/components/schemas/Item'
+        location:
+          $ref: '#/components/schemas/Location'
+        quantity:
+          type: integer
+        allocated_quantity:
+          type: integer
+        available_quantity:
+          type: integer
+          description: quantity - allocated_quantity
+        lot_number:
+          type: string
+        expiry_date:
+          type: string
+          format: date
+        status:
+          type: string
+          enum: [available, reserved, hold, damaged]
+
+    InventoryResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/Inventory'
+
+    InventoryListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Inventory'
+        totalRecords:
+          type: integer
+
+    LowStockResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            type: object
+            properties:
+              item:
+                $ref: '#/components/schemas/Item'
+              total_quantity:
+                type: integer
+              safety_stock:
+                type: integer
+              shortage:
+                type: integer
+
+    # Inbound
+    Inbound:
+      type: object
+      properties:
+        id:
+          type: integer
+        inbound_number:
+          type: string
+        partner:
+          $ref: '#/components/schemas/Partner'
+        po_number:
+          type: string
+        container_number:
+          type: string
+        expected_date:
+          type: string
+          format: date
+        received_date:
+          type: string
+          format: date
+        status:
+          type: string
+          enum: [scheduled, arrived, receiving, completed, cancelled]
+        total_lines:
+          type: integer
+        total_quantity:
+          type: integer
+        received_quantity:
+          type: integer
+
+    InboundLine:
+      type: object
+      properties:
+        id:
+          type: integer
+        line_number:
+          type: integer
+        item:
+          $ref: '#/components/schemas/Item'
+        expected_quantity:
+          type: integer
+        received_quantity:
+          type: integer
+        defect_quantity:
+          type: integer
+        location:
+          $ref: '#/components/schemas/Location'
+        lot_number:
+          type: string
+        expiry_date:
+          type: string
+          format: date
+        status:
+          type: string
+          enum: [pending, receiving, putaway, completed, cancelled]
+
+    InboundRequest:
+      type: object
+      required:
+        - partner_id
+        - expected_date
+        - lines
+      properties:
+        partner_id:
+          type: integer
+        po_number:
+          type: string
+        container_number:
+          type: string
+        expected_date:
+          type: string
+          format: date
+        notes:
+          type: string
+        lines:
+          type: array
+          items:
+            type: object
+            required:
+              - item_id
+              - expected_quantity
+            properties:
+              item_id:
+                type: integer
+              expected_quantity:
+                type: integer
+              lot_number:
+                type: string
+              expiry_date:
+                type: string
+                format: date
+
+    InboundResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/Inbound'
+
+    InboundListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Inbound'
+        totalRecords:
+          type: integer
+
+    InboundDetailResponse:
+      type: object
+      properties:
+        data:
+          allOf:
+            - $ref: '#/components/schemas/Inbound'
+            - type: object
+              properties:
+                lines:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/InboundLine'
+
+    ReceiveRequest:
+      type: object
+      required:
+        - line_id
+        - item_barcode
+        - quantity
+      properties:
+        line_id:
+          type: integer
+        item_barcode:
+          type: string
+        quantity:
+          type: integer
+        defect_quantity:
+          type: integer
+          default: 0
+        lot_number:
+          type: string
+        notes:
+          type: string
+
+    ReceiveResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            line:
+              $ref: '#/components/schemas/InboundLine'
+            recommended_locations:
+              type: array
+              items:
+                $ref: '#/components/schemas/Location'
+
+    PutawayRequest:
+      type: object
+      required:
+        - line_id
+        - location_barcode
+      properties:
+        line_id:
+          type: integer
+        location_barcode:
+          type: string
+
+    # Outbound
+    Outbound:
+      type: object
+      properties:
+        id:
+          type: integer
+        outbound_number:
+          type: string
+        partner:
+          $ref: '#/components/schemas/Partner'
+        order_number:
+          type: string
+        expected_date:
+          type: string
+          format: date
+        shipped_date:
+          type: string
+          format: date
+        status:
+          type: string
+          enum: [received, allocated, picking, picked, packing, packed, shipped, cancelled]
+        priority:
+          type: integer
+        total_lines:
+          type: integer
+        total_quantity:
+          type: integer
+        picked_quantity:
+          type: integer
+        tracking_number:
+          type: string
+        carrier:
+          type: string
+
+    OutboundLine:
+      type: object
+      properties:
+        id:
+          type: integer
+        line_number:
+          type: integer
+        item:
+          $ref: '#/components/schemas/Item'
+        ordered_quantity:
+          type: integer
+        allocated_quantity:
+          type: integer
+        picked_quantity:
+          type: integer
+        location:
+          $ref: '#/components/schemas/Location'
+        lot_number:
+          type: string
+        status:
+          type: string
+          enum: [pending, allocated, picking, picked, short, cancelled]
+        pick_sequence:
+          type: integer
+
+    OutboundRequest:
+      type: object
+      required:
+        - partner_id
+        - expected_date
+        - lines
+      properties:
+        partner_id:
+          type: integer
+        order_number:
+          type: string
+        expected_date:
+          type: string
+          format: date
+        priority:
+          type: integer
+        shipping_address:
+          type: string
+        notes:
+          type: string
+        lines:
+          type: array
+          items:
+            type: object
+            required:
+              - item_id
+              - ordered_quantity
+            properties:
+              item_id:
+                type: integer
+              ordered_quantity:
+                type: integer
+
+    OutboundResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/Outbound'
+
+    OutboundListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Outbound'
+        totalRecords:
+          type: integer
+
+    OutboundDetailResponse:
+      type: object
+      properties:
+        data:
+          allOf:
+            - $ref: '#/components/schemas/Outbound'
+            - type: object
+              properties:
+                lines:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/OutboundLine'
+
+    AllocationResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            outbound:
+              $ref: '#/components/schemas/Outbound'
+            allocations:
+              type: array
+              items:
+                type: object
+                properties:
+                  line_id:
+                    type: integer
+                  location:
+                    $ref: '#/components/schemas/Location'
+                  allocated_quantity:
+                    type: integer
+            short_items:
+              type: array
+              items:
+                type: object
+                properties:
+                  item:
+                    $ref: '#/components/schemas/Item'
+                  ordered:
+                    type: integer
+                  available:
+                    type: integer
+
+    PickingListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            type: object
+            properties:
+              line_id:
+                type: integer
+              pick_sequence:
+                type: integer
+              location:
+                $ref: '#/components/schemas/Location'
+              item:
+                $ref: '#/components/schemas/Item'
+              quantity:
+                type: integer
+              picked:
+                type: boolean
+
+    PickRequest:
+      type: object
+      required:
+        - line_id
+        - location_barcode
+        - item_barcode
+      properties:
+        line_id:
+          type: integer
+        location_barcode:
+          type: string
+        item_barcode:
+          type: string
+        quantity:
+          type: integer
+
+    PickResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            success:
+              type: boolean
+            line:
+              $ref: '#/components/schemas/OutboundLine'
+            next_pick:
+              type: object
+              properties:
+                line_id:
+                  type: integer
+                location:
+                  $ref: '#/components/schemas/Location'
+                item:
+                  $ref: '#/components/schemas/Item'
+                quantity:
+                  type: integer
+
+    ScanMismatchError:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              example: SCAN_MISMATCH
+            message:
+              type: string
+            details:
+              type: object
+              properties:
+                expected_location:
+                  type: string
+                scanned_location:
+                  type: string
+                expected_item:
+                  type: string
+                scanned_item:
+                  type: string
+
+    ShipRequest:
+      type: object
+      properties:
+        carrier:
+          type: string
+          description: 택배사 코드
+
+    ShipResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            outbound:
+              $ref: '#/components/schemas/Outbound'
+            tracking_number:
+              type: string
+
+    # Transfer
+    Transfer:
+      type: object
+      properties:
+        id:
+          type: integer
+        transfer_number:
+          type: string
+        item:
+          $ref: '#/components/schemas/Item'
+        from_location:
+          $ref: '#/components/schemas/Location'
+        to_location:
+          $ref: '#/components/schemas/Location'
+        quantity:
+          type: integer
+        lot_number:
+          type: string
+        status:
+          type: string
+          enum: [pending, in_progress, completed, cancelled]
+        reason:
+          type: string
+        requested_at:
+          type: string
+          format: date-time
+        completed_at:
+          type: string
+          format: date-time
+
+    TransferRequest:
+      type: object
+      required:
+        - item_id
+        - from_location_id
+        - to_location_id
+        - quantity
+      properties:
+        item_id:
+          type: integer
+        from_location_id:
+          type: integer
+        to_location_id:
+          type: integer
+        quantity:
+          type: integer
+        lot_number:
+          type: string
+        reason:
+          type: string
+
+    TransferCompleteRequest:
+      type: object
+      properties:
+        from_location_barcode:
+          type: string
+        to_location_barcode:
+          type: string
+
+    TransferListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Transfer'
+        totalRecords:
+          type: integer
+
+    # Adjustment
+    Adjustment:
+      type: object
+      properties:
+        id:
+          type: integer
+        adjustment_number:
+          type: string
+        item:
+          $ref: '#/components/schemas/Item'
+        location:
+          $ref: '#/components/schemas/Location'
+        before_quantity:
+          type: integer
+        adjustment_quantity:
+          type: integer
+        after_quantity:
+          type: integer
+        lot_number:
+          type: string
+        reason_code:
+          type: string
+          enum: [physical_count, damage, theft, expiry, system_error, other]
+        reason_detail:
+          type: string
+        total_value:
+          type: number
+        status:
+          type: string
+          enum: [pending, approved, rejected, completed]
+        requires_approval:
+          type: boolean
+        requested_by:
+          $ref: '#/components/schemas/User'
+        approved_by:
+          $ref: '#/components/schemas/User'
+        created_at:
+          type: string
+          format: date-time
+
+    AdjustmentRequest:
+      type: object
+      required:
+        - item_id
+        - location_id
+        - adjustment_quantity
+        - reason_code
+      properties:
+        item_id:
+          type: integer
+        location_id:
+          type: integer
+        adjustment_quantity:
+          type: integer
+          description: 양수(증가) 또는 음수(감소)
+        lot_number:
+          type: string
+        reason_code:
+          type: string
+        reason_detail:
+          type: string
+
+    AdjustmentResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/Adjustment'
+
+    AdjustmentListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Adjustment'
+        totalRecords:
+          type: integer
+
+    # Dashboard
+    DashboardResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            today_inbound:
+              type: object
+              properties:
+                count:
+                  type: integer
+                quantity:
+                  type: integer
+            today_outbound:
+              type: object
+              properties:
+                count:
+                  type: integer
+                quantity:
+                  type: integer
+            backlog_orders:
+              type: integer
+            low_stock_items:
+              type: integer
+            pending_adjustments:
+              type: integer
+
+    InboundSummaryResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            date:
+              type: string
+              format: date
+            scheduled:
+              type: integer
+            arrived:
+              type: integer
+            receiving:
+              type: integer
+            completed:
+              type: integer
+            total_expected_quantity:
+              type: integer
+            total_received_quantity:
+              type: integer
+
+    OutboundSummaryResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            date:
+              type: string
+              format: date
+            received:
+              type: integer
+            allocated:
+              type: integer
+            picking:
+              type: integer
+            packed:
+              type: integer
+            shipped:
+              type: integer
+            total_ordered_quantity:
+              type: integer
+            total_shipped_quantity:
+              type: integer
