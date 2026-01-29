@@ -1,8 +1,8 @@
 # WMS 프로젝트 현재 상태 리포트
 
-**날짜:** 2026-01-25  
-**브랜치:** 001-wms-core  
-**테스트 결과:** ✅ 194개 테스트 모두 통과
+**날짜:** 2026-01-29
+**브랜치:** 001-wms-core
+**테스트 결과:** ✅ 234개 테스트 모두 통과
 
 ---
 
@@ -77,10 +77,17 @@
   - [x] InboundListPage
   - [x] InboundDetailPage
 
-### Phase 5-7: 기타 사용자 스토리 🚧 부분 완료
+### Phase 5-7: 기타 사용자 스토리 ✅ 완료
 - [x] Backend API 모두 구현 완료
-- [x] Outbound, Transfer, Adjustment 컨트롤러 및 서비스
-- [ ] 프론트엔드 페이지 일부 구현 (OutboundListPage, OutboundDetailPage 등)
+- [x] Outbound 워크플로우 (할당, 피킹, 포장, 출하)
+- [x] Transfer, Adjustment 컨트롤러 및 서비스
+- [x] 프론트엔드 페이지 구현 (OutboundListPage, OutboundDetailPage, PickingPage, PackingPage 등)
+
+### Phase 6: 기초 데이터 관리 ✅ 완료
+- [x] ItemFormPage (생성/수정)
+- [x] LocationFormPage (생성/수정)
+- [x] PartnerFormPage (생성/수정)
+- [x] Immutable code protection (item_code, location_code, partner_code)
 
 ---
 
@@ -98,7 +105,7 @@
 | Database Tables | 12개 |
 | API Endpoints | 50+ |
 | Seed Data | 355개 레코드 |
-| **테스트 (RSpec)** | **194개 ✅** |
+| **테스트 (RSpec)** | **234개 ✅** |
 
 ---
 
@@ -128,40 +135,33 @@ http://localhost:3000
 rspec
 ```
 
-### 남은 작업 (tasks.md 참조)
+### 남은 작업
 
-1. **Phase 6: 기초 데이터 관리 페이지**
-   - ItemFormPage (생성/수정)
-   - LocationFormPage
-   - PartnerFormPage
-
-2. **Phase 7: 출고 페이지**
-   - OutboundCreatePage
-   - PickingPage
-   - PackingPage
-
-3. **Phase 8: 재고 이동/조정 페이지**
+1. **Phase 8: 재고 이동/조정 페이지** 🚧
    - TransferListPage, TransferCreatePage, TransferExecutePage
    - AdjustmentListPage, AdjustmentCreatePage
 
-4. **Phase 9: 대시보드**
-   - DashboardPage 완성 (위젯 추가)
+2. **Phase 9: 대시보드** 🚧
+   - DashboardPage 완성 (KPI 위젯, 차트 추가)
 
-5. **Phase 10: Polish**
+3. **Phase 10: Polish** 🚧
    - 에러 핸들링 개선
    - 로딩 상태 추가
    - 반응형 스타일링
+   - 성능 최적화
 
 ---
 
 ## ✅ 핵심 성과
 
 1. **완전한 백엔드 API**: 모든 REST 엔드포인트 구현 완료
-2. **동시성 제어**: 재고 트랜잭션에 락킹 적용
-3. **권한 관리**: Pundit 기반 RBAC 구현
-4. **감사 추적**: PaperTrail로 모든 변경 이력 추적
-5. **테스트 커버리지**: 194개 테스트 모두 통과
-6. **실전 데이터**: 320개 로케이션, 10개 품목으로 즉시 테스트 가능
+2. **출고 워크플로우**: 재고 할당 → 피킹 → 포장 → 출하 완전 구현
+3. **동시성 제어**: 재고 트랜잭션에 락킹 적용
+4. **권한 관리**: Pundit 기반 RBAC 구현
+5. **감사 추적**: PaperTrail로 모든 변경 이력 추적
+6. **테스트 커버리지**: 234개 테스트 모두 통과 (TDD 적용)
+7. **보안 개선**: Immutable code protection (item_code, location_code, partner_code)
+8. **실전 데이터**: 320개 로케이션, 10개 품목으로 즉시 테스트 가능
 
 ---
 
@@ -179,5 +179,5 @@ rspec
 
 ---
 
-**총 진행률: 약 75%**  
-**MVP 준비도: 90%** (재고 조회 + 입고 처리 완료)
+**총 진행률: 약 85%**
+**MVP 준비도: 95%** (재고 조회 + 입고 처리 + 출고 처리 + 기초 데이터 관리 완료)
