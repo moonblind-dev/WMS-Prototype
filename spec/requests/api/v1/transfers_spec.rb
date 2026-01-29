@@ -12,7 +12,8 @@ RSpec.describe 'Api::V1::Transfers', type: :request do
 
   describe 'GET /api/v1/transfers' do
     it '이동 목록을 조회한다' do
-      create_list(:transfer, 3, item: item, from_location: from_location, to_location: to_location)
+      inventory = create(:inventory, item: item, location: from_location, quantity: 100, allocated_quantity: 0)
+      create_list(:transfer, 3, item: item, from_location: from_location, to_location: to_location, quantity: 10)
 
       get '/api/v1/transfers', as: :json
 
@@ -22,8 +23,9 @@ RSpec.describe 'Api::V1::Transfers', type: :request do
     end
 
     it '상태별로 필터링한다' do
-      create(:transfer, item: item, from_location: from_location, to_location: to_location, status: :pending)
-      create(:transfer, item: item, from_location: from_location, to_location: to_location, status: :completed)
+      inventory = create(:inventory, item: item, location: from_location, quantity: 100, allocated_quantity: 0)
+      create(:transfer, item: item, from_location: from_location, to_location: to_location, quantity: 10, status: :pending)
+      create(:transfer, item: item, from_location: from_location, to_location: to_location, quantity: 10, status: :completed)
 
       get '/api/v1/transfers', params: { q: { status_eq: 'pending' } }, as: :json
 
@@ -34,9 +36,11 @@ RSpec.describe 'Api::V1::Transfers', type: :request do
     end
 
     it '출발 로케이션으로 필터링한다' do
-      create(:transfer, item: item, from_location: from_location, to_location: to_location)
+      inventory = create(:inventory, item: item, location: from_location, quantity: 100, allocated_quantity: 0)
+      create(:transfer, item: item, from_location: from_location, to_location: to_location, quantity: 10)
       other_location = create(:location, zone: 'C')
-      create(:transfer, item: item, from_location: other_location, to_location: to_location)
+      other_inventory = create(:inventory, item: item, location: other_location, quantity: 100, allocated_quantity: 0)
+      create(:transfer, item: item, from_location: other_location, to_location: to_location, quantity: 10)
 
       get '/api/v1/transfers', params: { q: { from_location_id_eq: from_location.id } }, as: :json
 
@@ -48,7 +52,8 @@ RSpec.describe 'Api::V1::Transfers', type: :request do
 
   describe 'GET /api/v1/transfers/:id' do
     it '이동 상세 정보를 조회한다' do
-      transfer = create(:transfer, item: item, from_location: from_location, to_location: to_location)
+      inventory = create(:inventory, item: item, location: from_location, quantity: 100, allocated_quantity: 0)
+      transfer = create(:transfer, item: item, from_location: from_location, to_location: to_location, quantity: 10)
 
       get "/api/v1/transfers/#{transfer.id}", as: :json
 
@@ -61,7 +66,7 @@ RSpec.describe 'Api::V1::Transfers', type: :request do
 
   describe 'POST /api/v1/transfers' do
     it '재고 이동을 생성한다' do
-      inventory = create(:inventory, item: item, location: from_location, quantity: 100, allocated_quantity: 0)
+      inventory = create(:inventory, item: item, location: from_location, quantity: 100, allocated_quantity: 0, lot_number: 'LOT001')
 
       transfer_params = {
         transfer: {
@@ -160,6 +165,7 @@ RSpec.describe 'Api::V1::Transfers', type: :request do
     end
 
     it '이미 완료된 이동은 재실행 실패한다' do
+      inventory = create(:inventory, item: item, location: from_location, quantity: 100, allocated_quantity: 0)
       transfer = create(:transfer,
                        item: item,
                        from_location: from_location,
@@ -177,10 +183,12 @@ RSpec.describe 'Api::V1::Transfers', type: :request do
 
   describe 'DELETE /api/v1/transfers/:id' do
     it '대기 중인 이동을 취소한다' do
+      inventory = create(:inventory, item: item, location: from_location, quantity: 100, allocated_quantity: 0)
       transfer = create(:transfer,
                        item: item,
                        from_location: from_location,
                        to_location: to_location,
+                       quantity: 10,
                        status: :pending)
 
       delete "/api/v1/transfers/#{transfer.id}", as: :json
@@ -191,10 +199,12 @@ RSpec.describe 'Api::V1::Transfers', type: :request do
     end
 
     it '완료된 이동은 취소 실패한다' do
+      inventory = create(:inventory, item: item, location: from_location, quantity: 100, allocated_quantity: 0)
       transfer = create(:transfer,
                        item: item,
                        from_location: from_location,
                        to_location: to_location,
+                       quantity: 10,
                        status: :completed)
 
       delete "/api/v1/transfers/#{transfer.id}", as: :json

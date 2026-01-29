@@ -105,7 +105,7 @@
 | Database Tables | 12개 |
 | API Endpoints | 50+ |
 | Seed Data | 355개 레코드 |
-| **테스트 (RSpec)** | **234개 ✅** |
+| **테스트 (RSpec)** | **253개 ✅** |
 
 ---
 
@@ -135,9 +135,21 @@ http://localhost:3000
 rspec
 ```
 
+### Phase 8: 재고 이동/조정 API ✅ 완료
+- [x] Transfer API 테스트 (13개)
+  - CRUD 작업, 실행(execute), 취소 엔드포인트
+  - 출발지/도착지 동일 검증
+  - 재고 부족 시 생성 차단
+- [x] Adjustment API 테스트 (9개)
+  - 재고 증가/감소 조정
+  - 재고 부족 시 조정 차단
+- [x] TransferService.execute 구현 (한 번에 이동 완료)
+- [x] Transfer 모델에 재고 검증 추가
+- [x] AdjustmentService 에러 핸들링 개선
+
 ### 남은 작업
 
-1. **Phase 8: 재고 이동/조정 페이지** 🚧
+1. **Phase 8: 재고 이동/조정 페이지 UI** 🚧
    - TransferListPage, TransferCreatePage, TransferExecutePage
    - AdjustmentListPage, AdjustmentCreatePage
 
@@ -179,5 +191,5 @@ rspec
 
 ---
 
-**총 진행률: 약 85%**
-**MVP 준비도: 95%** (재고 조회 + 입고 처리 + 출고 처리 + 기초 데이터 관리 완료)
+**총 진행률: 약 90%**
+**MVP 준비도: 98%** (재고 조회 + 입고 처리 + 출고 처리 + 기초 데이터 관리 + 이동/조정 API 완료)

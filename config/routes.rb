@@ -50,6 +50,7 @@ Rails.application.routes.draw do
           post :start
           post :complete
           post :cancel
+          post :execute
         end
       end
 

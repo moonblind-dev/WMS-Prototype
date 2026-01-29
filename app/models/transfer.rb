@@ -18,6 +18,35 @@ class Transfer < ApplicationRecord
   validates :transfer_number, presence: true, uniqueness: true
   validates :quantity, presence: true, numericality: { greater_than: 0 }
   validates :requested_at, presence: true
+  validate :from_and_to_different
+  validate :sufficient_inventory, on: :create
+
+  def from_and_to_different
+    if from_location_id.present? && to_location_id.present? && from_location_id == to_location_id
+      errors.add(:base, '출발지와 도착지가 같을 수 없습니다.')
+    end
+  end
+
+  def sufficient_inventory
+    return unless item_id.present? && from_location_id.present? && quantity.present?
+
+    inventory = Inventory.find_by(
+      item_id: item_id,
+      location_id: from_location_id,
+      lot_number: lot_number
+    )
+
+    if inventory.nil?
+      errors.add(:base, '재고가 부족합니다.')
+      return
+    end
+
+    available_quantity = inventory.quantity - inventory.allocated_quantity
+
+    if available_quantity < quantity
+      errors.add(:base, '재고가 부족합니다.')
+    end
+  end
 
   # Scopes
   scope :pending, -> { where(status: [:pending, :in_progress]) }

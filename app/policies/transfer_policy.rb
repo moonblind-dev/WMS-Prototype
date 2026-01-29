@@ -30,4 +30,8 @@ class TransferPolicy < ApplicationPolicy
   def cancel?
     user.admin? || user.manager?
   end
+
+  def execute?
+    user.admin? || user.manager?
+  end
 end

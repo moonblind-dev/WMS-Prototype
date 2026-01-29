@@ -14,8 +14,11 @@ RSpec.describe Transfer, type: :model do
     end
 
     it 'validates uniqueness of transfer_number' do
-      existing = create(:transfer)
-      duplicate = build(:transfer, transfer_number: existing.transfer_number)
+      item = create(:item)
+      from_location = create(:location)
+      inventory = create(:inventory, item: item, location: from_location, quantity: 100, allocated_quantity: 0)
+      existing = create(:transfer, item: item, from_location: from_location, quantity: 10)
+      duplicate = build(:transfer, item: item, from_location: from_location, quantity: 10, transfer_number: existing.transfer_number)
       expect(duplicate).not_to be_valid
     end
 

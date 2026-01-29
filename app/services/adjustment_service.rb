@@ -15,7 +15,7 @@ class AdjustmentService
         if inventory.nil?
           # 재고가 없는 경우 - 새로 생성 (양수 조정만 허용)
           if adjustment.adjustment_quantity <= 0
-            raise ActiveRecord::Rollback, '재고가 없는 로케이션은 양수 조정만 가능합니다.'
+            raise StandardError, '재고가 없는 로케이션은 양수 조정만 가능합니다.'
           end
 
           adjustment.before_quantity = 0
@@ -25,7 +25,7 @@ class AdjustmentService
           adjustment.after_quantity = inventory.quantity + adjustment.adjustment_quantity
 
           if adjustment.after_quantity < 0
-            raise ActiveRecord::Rollback, '조정 후 재고가 음수가 될 수 없습니다.'
+            raise StandardError, '조정 후 재고가 음수가 될 수 없습니다.'
           end
         end
 

@@ -1,7 +1,7 @@
 module Api
   module V1
     class TransfersController < BaseController
-      before_action :set_transfer, only: [:show, :update, :destroy, :start, :complete, :cancel]
+      before_action :set_transfer, only: [:show, :update, :destroy, :start, :complete, :cancel, :execute]
 
       # GET /api/v1/transfers
       def index
@@ -69,10 +69,12 @@ module Api
       def destroy
         authorize @transfer
 
-        if @transfer.destroy
-          render_success({ message: '재고 이동이 삭제되었습니다.' })
+        result = TransferService.cancel(@transfer)
+
+        if result[:success]
+          render_success({ message: '재고 이동이 취소되었습니다.' })
         else
-          render_error(@transfer.errors.full_messages.join(', '))
+          render_error(result[:error])
         end
       end
 
@@ -117,6 +119,24 @@ module Api
         authorize @transfer
 
         result = TransferService.cancel(@transfer)
+
+        if result[:success]
+          render_success(
+            ActiveModelSerializers::SerializableResource.new(
+              @transfer.reload,
+              serializer: TransferSerializer
+            ).as_json
+          )
+        else
+          render_error(result[:error])
+        end
+      end
+
+      # POST /api/v1/transfers/:id/execute
+      def execute
+        authorize @transfer
+
+        result = TransferService.execute(@transfer, current_user)
 
         if result[:success]
           render_success(
