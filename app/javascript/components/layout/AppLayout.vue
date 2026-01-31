@@ -9,16 +9,21 @@
     </div>
     <Toast />
     <ConfirmDialog />
+    <LoadingOverlay :visible="isLoading" :message="loadingMessage" />
   </div>
 </template>
 
 <script setup>
 import { computed } from 'vue'
 import { useAppStore } from '@/stores/app'
+import { useLoading } from '@/composables/useLoading'
 import AppTopbar from './AppTopbar.vue'
 import AppSidebar from './AppSidebar.vue'
+import LoadingOverlay from '@/components/common/LoadingOverlay.vue'
 import Toast from 'primevue/toast'
 import ConfirmDialog from 'primevue/confirmdialog'
+
+const { isLoading, loadingMessage } = useLoading()
 
 const appStore = useAppStore()
 const sidebarVisible = computed(() => appStore.sidebarVisible)

@@ -66,6 +66,9 @@ const ReturnDetailPage = () => import('@/pages/returns/ReturnDetailPage.vue')
 const ReturnReceivePage = () => import('@/pages/returns/ReturnReceivePage.vue')
 const ReturnInspectPage = () => import('@/pages/returns/ReturnInspectPage.vue')
 
+// 에러 페이지
+const NotFoundPage = () => import('@/pages/NotFoundPage.vue')
+
 const routes = [
   {
     path: '/login',
@@ -304,6 +307,12 @@ const routes = [
         component: ReturnInspectPage
       }
     ]
+  },
+  {
+    path: '/:pathMatch(.*)*',
+    name: 'not-found',
+    component: NotFoundPage,
+    meta: { requiresAuth: false }
   }
 ]
 
