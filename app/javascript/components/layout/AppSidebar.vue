@@ -47,6 +47,18 @@
             <span>재고 실사</span>
           </router-link>
         </li>
+        <li>
+          <router-link to="/adjustments" class="nav-link" active-class="active">
+            <i class="pi pi-sliders-h"></i>
+            <span>재고 조정 이력</span>
+          </router-link>
+        </li>
+        <li>
+          <router-link to="/inventories/adjustment" class="nav-link" active-class="active">
+            <i class="pi pi-pencil"></i>
+            <span>재고 조정 실행</span>
+          </router-link>
+        </li>
 
         <li class="nav-section">입출고 관리</li>
         <li>

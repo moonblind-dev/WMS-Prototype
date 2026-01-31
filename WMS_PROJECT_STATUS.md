@@ -100,7 +100,7 @@
 | Services | 7개 |
 | Serializers | 11개 |
 | Policies | 6개 |
-| Vue Pages | ~25개 |
+| Vue Pages | ~27개 |
 | Vue Components | ~15개 |
 | Database Tables | 12개 |
 | API Endpoints | 50+ |
@@ -135,7 +135,8 @@ http://localhost:3000
 rspec
 ```
 
-### Phase 8: 재고 이동/조정 API ✅ 완료
+### Phase 8: 재고 이동/조정 ✅ 완료
+**Backend API (19 tests)**
 - [x] Transfer API 테스트 (13개)
   - CRUD 작업, 실행(execute), 취소 엔드포인트
   - 출발지/도착지 동일 검증
@@ -147,11 +148,15 @@ rspec
 - [x] Transfer 모델에 재고 검증 추가
 - [x] AdjustmentService 에러 핸들링 개선
 
-### 남은 작업
+**Frontend Pages**
+- [x] TransferListPage (목록, 시작, 취소)
+- [x] TransferCreatePage (4단계 마법사)
+- [x] TransferExecutePage (로케이션 확인, 완료)
+- [x] AdjustmentListPage (이력 조회, 승인)
+- [x] InventoryAdjustmentPage (새 API 적용)
+- [x] 라우터 및 사이드바 메뉴 추가
 
-1. **Phase 8: 재고 이동/조정 페이지 UI** 🚧
-   - TransferListPage, TransferCreatePage, TransferExecutePage
-   - AdjustmentListPage, AdjustmentCreatePage
+### 남은 작업
 
 2. **Phase 9: 대시보드** 🚧
    - DashboardPage 완성 (KPI 위젯, 차트 추가)

@@ -183,25 +183,27 @@
       <div class="form-field mb-4">
         <label class="form-label required">조정 사유</label>
         <Dropdown
-          v-model="adjustmentForm.reason"
+          v-model="adjustmentForm.reason_code"
           :options="reasonOptions"
           optionLabel="label"
           optionValue="value"
-          :class="{ 'p-invalid': adjustmentErrors.reason }"
+          :class="{ 'p-invalid': adjustmentErrors.reason_code }"
           placeholder="사유 선택"
           class="w-full"
         />
-        <small v-if="adjustmentErrors.reason" class="p-error">{{ adjustmentErrors.reason }}</small>
+        <small v-if="adjustmentErrors.reason_code" class="p-error">{{ adjustmentErrors.reason_code }}</small>
       </div>
 
-      <div v-if="adjustmentForm.reason === 'other'" class="form-field mb-4">
-        <label class="form-label">비고</label>
+      <div class="form-field mb-4">
+        <label class="form-label" :class="{ 'required': adjustmentForm.reason_code === 'other' }">상세 사유</label>
         <Textarea
-          v-model="adjustmentForm.notes"
+          v-model="adjustmentForm.reason_detail"
           rows="3"
           class="w-full"
+          :class="{ 'p-invalid': adjustmentErrors.reason_detail }"
           placeholder="조정 사유를 상세히 입력해주세요"
         />
+        <small v-if="adjustmentErrors.reason_detail" class="p-error">{{ adjustmentErrors.reason_detail }}</small>
       </div>
 
       <div class="flex justify-end gap-2 pt-4 border-t">
@@ -250,17 +252,17 @@ const adjusting = ref(false)
 
 const adjustmentForm = ref({
   adjusted_quantity: 0,
-  reason: null,
-  notes: ''
+  reason_code: null,
+  reason_detail: ''
 })
 
 const adjustmentErrors = ref({})
 
 const reasonOptions = [
-  { label: '실사 차이', value: 'stocktaking' },
-  { label: '파손/불량', value: 'damaged' },
-  { label: '분실', value: 'lost' },
-  { label: '발견', value: 'found' },
+  { label: '실사 차이', value: 'physical_count' },
+  { label: '파손', value: 'damage' },
+  { label: '분실', value: 'theft' },
+  { label: '기한 만료', value: 'expiry' },
   { label: '시스템 오류', value: 'system_error' },
   { label: '기타', value: 'other' }
 ]
@@ -284,8 +286,8 @@ const differenceClass = computed(() => {
 
 const canAdjust = computed(() => {
   return adjustmentForm.value.adjusted_quantity >= 0 &&
-         adjustmentForm.value.reason !== null &&
-         (adjustmentForm.value.reason !== 'other' || adjustmentForm.value.notes.trim() !== '')
+         adjustmentForm.value.reason_code !== null &&
+         (adjustmentForm.value.reason_code !== 'other' || adjustmentForm.value.reason_detail.trim() !== '')
 })
 
 async function handleLocationScan() {
@@ -379,22 +381,40 @@ async function handleItemScan() {
 
 async function handleAdjust() {
   adjustmentErrors.value = {}
+
+  // Validation
+  if (!adjustmentForm.value.reason_code) {
+    adjustmentErrors.value.reason_code = '조정 사유를 선택하세요.'
+    return
+  }
+
+  if (adjustmentForm.value.reason_code === 'other' && !adjustmentForm.value.reason_detail.trim()) {
+    adjustmentErrors.value.reason_detail = '상세 사유를 입력하세요.'
+    return
+  }
+
+  const adjustmentQuantity = adjustmentForm.value.adjusted_quantity - currentInventory.value.quantity
+
   adjusting.value = true
 
   try {
-    const reason = adjustmentForm.value.reason === 'other'
-      ? adjustmentForm.value.notes
-      : reasonOptions.find(r => r.value === adjustmentForm.value.reason)?.label
+    const payload = {
+      adjustment: {
+        item_id: selectedItem.value.id,
+        location_id: selectedLocation.value.id,
+        lot_number: currentInventory.value.lot_number || null,
+        adjustment_quantity: adjustmentQuantity,
+        reason_code: adjustmentForm.value.reason_code,
+        reason_detail: adjustmentForm.value.reason_detail || null
+      }
+    }
 
-    const response = await api.post(`/api/v1/inventories/${currentInventory.value.id}/adjust`, {
-      adjusted_quantity: adjustmentForm.value.adjusted_quantity,
-      reason: reason
-    })
+    const response = await api.post('/api/v1/adjustments', payload)
 
     toast.add({
       severity: 'success',
       summary: '성공',
-      detail: response.data.message || '재고가 조정되었습니다.',
+      detail: '재고 조정이 등록되었습니다.',
       life: 3000
     })
 
@@ -403,21 +423,13 @@ async function handleAdjust() {
   } catch (error) {
     console.error('Failed to adjust inventory:', error)
 
-    if (error.response?.data?.error) {
-      toast.add({
-        severity: 'error',
-        summary: '오류',
-        detail: error.response.data.error,
-        life: 5000
-      })
-    } else {
-      toast.add({
-        severity: 'error',
-        summary: '오류',
-        detail: '재고 조정에 실패했습니다.',
-        life: 3000
-      })
-    }
+    const errorMessage = error.response?.data?.error || '재고 조정에 실패했습니다.'
+    toast.add({
+      severity: 'error',
+      summary: '오류',
+      detail: errorMessage,
+      life: 5000
+    })
   } finally {
     adjusting.value = false
   }
@@ -450,8 +462,8 @@ function resetForm() {
   currentInventory.value = null
   adjustmentForm.value = {
     adjusted_quantity: 0,
-    reason: null,
-    notes: ''
+    reason_code: null,
+    reason_detail: ''
   }
   adjustmentErrors.value = {}
 }

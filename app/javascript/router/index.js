@@ -50,6 +50,9 @@ const TransferListPage = () => import('@/pages/transfers/TransferListPage.vue')
 const TransferCreatePage = () => import('@/pages/transfers/TransferCreatePage.vue')
 const TransferExecutePage = () => import('@/pages/transfers/TransferExecutePage.vue')
 
+// 재고 조정
+const AdjustmentListPage = () => import('@/pages/adjustments/AdjustmentListPage.vue')
+
 // 재고 실사
 const CycleCountListPage = () => import('@/pages/cycle_counts/CycleCountListPage.vue')
 const CycleCountCreatePage = () => import('@/pages/cycle_counts/CycleCountCreatePage.vue')
@@ -246,6 +249,12 @@ const routes = [
         path: 'transfers/:id/execute',
         name: 'transfer-execute',
         component: TransferExecutePage
+      },
+      // 재고 조정
+      {
+        path: 'adjustments',
+        name: 'adjustments',
+        component: AdjustmentListPage
       },
       // 재고 실사
       {
